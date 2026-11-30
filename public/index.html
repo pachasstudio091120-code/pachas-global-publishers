@@ -5,9 +5,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PACHAS GLOBAL PUBLISHERS</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f7fb;color:#17243a;font-family:Arial}
+
+.banner{width:100%;margin:0 auto 20px}
+.banner img{display:block;width:100%;height:auto;max-height:380px;object-fit:cover}
+
 header{background:#10284b;color:white;padding:22px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .brand{font-size:24px;font-weight:900}
 .tag{font-size:12px;color:#d9e8f8}
@@ -38,10 +43,19 @@ td,th{text-align:left;border-bottom:1px solid #e5eaf0;padding:10px;font-size:13p
 .pachas-side a{display:block;text-decoration:none;color:#1769aa;padding:10px 4px;border-bottom:1px solid #eee;font-weight:bold}
 .pachas-side .wa{background:#16834a;color:white;text-align:center;border-radius:8px;margin-top:12px;padding:12px}
 footer{background:#10284b;color:white;text-align:center;padding:22px;margin-top:30px}
-@media(max-width:750px){.store-layout{grid-template-columns:1fr}.pachas-side{position:static}.brand{font-size:19px}}
+@media(max-width:750px){
+ .store-layout{grid-template-columns:1fr}
+ .pachas-side{position:static}
+ .brand{font-size:19px}
+}
 </style>
 </head>
+
 <body>
+
+<div class="banner">
+<img src="Pachas%20Global%20Publishers%20Education%20Banner.png" alt="PACHAS GLOBAL PUBLISHERS">
+</div>
 
 <header>
 <div>
@@ -155,7 +169,9 @@ function page(p){
  document.getElementById('storeTab').classList.toggle('active',p==='store');
  document.getElementById('adminTab').classList.toggle('active',p==='admin');
 }
+
 function money(n){return 'TSh '+Number(n||0).toLocaleString('en-US')}
+
 function esc(s){
  return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
@@ -203,11 +219,13 @@ async function login(){
  if(error)return alert(error.message);
  session=data.session;await showAdmin();
 }
+
 async function logout(){
  await sb.auth.signOut();session=null;
  document.getElementById('loginBox').classList.remove('hidden');
  document.getElementById('adminBox').classList.add('hidden');
 }
+
 async function showAdmin(){
  const {data:{session:s}}=await sb.auth.getSession();session=s;
  if(!session)return;
@@ -291,6 +309,7 @@ async function start(){
  }
  await loadExams();
 }
+
 start();
 </script>
 </body>

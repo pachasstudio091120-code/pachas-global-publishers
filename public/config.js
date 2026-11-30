@@ -1,0 +1,8 @@
+// Weka URL na anon/public key za Supabase project yako hapa.
+// Usitumie service_role key kwenye browser kamwe.
+window.PACHAS_CONFIG = {
+  SUPABASE_URL: "WEKA_SUPABASE_PROJECT_URL_HAPA",
+  SUPABASE_ANON_KEY: "WEKA_SUPABASE_ANON_KEY_HAPA",
+  MPESA_TILL: "11554687",
+  MPESA_NAME: "GEORGE BOAZ SWAI"
+};

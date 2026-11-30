@@ -29,9 +29,38 @@ async function login(){if(!sb)return alert('Supabase haijawekwa kwenye config.js
 async function logout(){await sb.auth.signOut();session=null;document.getElementById('loginBox').classList.remove('hidden');document.getElementById('adminBox').classList.add('hidden')}
 async function showAdmin(){let {data:{session:s}}=await sb.auth.getSession();session=s;if(!session)return;document.getElementById('loginBox').classList.add('hidden');document.getElementById('adminBox').classList.remove('hidden');document.getElementById('adminEmail').textContent='Umeingia: '+session.user.email;await loadAdmin()}
 async function addExam(){let f=document.getElementById('pdf').files[0];if(!f||f.type!=='application/pdf'||f.size>10*1024*1024)return alert('Chagua PDF halali isiyozidi 10MB.');let path=crypto.randomUUID()+'.pdf';let up=await sb.storage.from('exam-pdfs').upload(path,f,{contentType:'application/pdf',upsert:false});if(up.error)return alert(up.error.message);let {error}=await sb.from('exams').insert({title:document.getElementById('title').value,class_name:document.getElementById('klass').value,subject:document.getElementById('subject').value,price_tsh:Number(document.getElementById('price').value),storage_path:path});if(error)return alert(error.message);alert('Mtihani umehifadhiwa.');await loadAdmin();await loadExams()}
-async function loadAdmin(){let {data:orders,error}=await sb.from('orders').select('id,customer_name,customer_phone,payment_reference,status,created_at,exams(title,price_tsh)').order('created_at',{ascending:false});if(error){document.getElementById('orders').textContent=error.message;return}document.getElementById('orders').innerHTML='<table><tr><th>Mteja</th><th>Simu</th><th>Mtihani/Bei</th><th>Muamala</th><th>Hali</th><th>Hatua</th></tr>'+orders.map(o=>`<tr><td>${esc(o.customer_name)}</td><td>${esc(o.customer_phone)}</td><td>${esc(o.exams?.title)}<br>${money(o.exams?.price_tsh||0)}</td><td>${esc(o.payment_reference)}</td><td>${esc(o.status)}</td><td>${o.status==='pending'?`<button class="green" onclick="decide('${o.id}','approve')">Kubali</button> <button class="danger" onclick="decide('${o.id}','reject')">Kataa</button>`:'—'}</td></tr>`).join('')+'</table>';let {data:ex}=await sb.from('exams').select('id,title,class_name,subject,price_tsh,storage_path').order('created_at',{ascending:false});document.getElementById('adminCatalog').innerHTML='<table><tr><th>Mtihani</th><th>Darasa</th><th>Somo</th><th>Bei</th><th>PDF</th></tr>'+(ex||[]).map(e=>`<tr><td>${esc(e.title)}</td><td>${esc(e.class_name)}</td><td>${esc(e.subject)}</td><td>${money(e.price_tsh)}</td><td>${esc(e.storage_path||'Haijawekwa')}</td></tr>`).join('')+'</table>'}
-async function decide(id,decision){if(decision==='approve'&&!confirm('Umehakiki muamala kwenye M-Pesa na umepokea kiasi sahihi?'))return;let r=await fetch(cfg.SUPABASE_URL+'/functions/v1/admin-approve',{method:'POST',headers:{'Content-Type':'application/json','apikey':cfg.SUPABASE_ANON_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({order_id:id,decision})});let j=await r.json();if(!j.ok)return alert(j.error||'Imeshindikana');if(j.download_link){document.getElementById('approvedLink').innerHTML=`<div class="notice"><b>Oda imekubaliwa. Nakili kiungo na mtumie mteja kupitia WhatsApp/SMS:</b><div class="linkbox" id="generatedLink">${esc(j.download_link)}</div><button onclick="navigator.clipboard.writeText(document.getElementById('generatedLink').textContent)">Nakili kiungo</button><p class="muted">Kiungo kinaisha baada ya siku 7.</p></div>`}await loadAdmin()}
-async function getDownload(){let token=new URLSearchParams(location.search).get('download');let r=await fetch(cfg.SUPABASE_URL+'/functions/v1/download-order',{method:'POST',headers:{'Content-Type':'application/json','apikey':cfg.SUPABASE_ANON_KEY},body:JSON.stringify({token})});let j=await r.json();if(!j.ok)return document.getElementById('downloadMsg').textContent=j.error||'Kiungo si halali';location.href=j.url}
-async function init(){if(location.search.includes('download=')){page('download');document.getElementById('downloadMsg').textContent='Bonyeza kitufe kupakua PDF yako.';document.getElementById('downloadBtn').classList.remove('hidden')}await loadExams();if(sb){let {data:{session:s}}=await sb.auth.getSession();if(s){session=s;await showAdmin()}}}
-init();
+async function loadAdmin(){
+  let {data:orders,error}=await sb.from('orders')
+    .select('id,customer_name,phone,transaction_ref,status,created_at,exams(title,price_tsh)')
+    .order('created_at',{ascending:false});
+
+  if(error){
+    document.getElementById('orders').textContent=error.message;
+    return;
+  }
+
+  document.getElementById('orders').innerHTML=
+    '<table><tr><th>Mteja</th><th>Simu</th><th>Mtihani/Bei</th><th>Muamala</th><th>Hali</th></tr>'+
+    (orders||[]).map(o=>`<tr>
+      <td>${esc(o.customer_name)}</td>
+      <td>${esc(o.phone)}</td>
+      <td>${esc(o.exams?.title)}<br>${money(o.exams?.price_tsh||0)}</td>
+      <td>${esc(o.transaction_ref)}</td>
+      <td>${esc(o.status)}</td><td>${o.status==='pending'?`<button onclick="decide('${o.id}','approve')">KUBALI</button>`:'IMEKAMILIKA'}</td>
+    </tr>`).join('')+'</table>';
+
+  let {data:ex}=await sb.from('exams')
+    .select('id,title,class_name,subject,price_tsh,file_path')
+    .order('created_at',{ascending:false});
+
+  document.getElementById('adminCatalog').innerHTML=
+    '<table><tr><th>Mtihani</th><th>Darasa</th><th>Somo</th><th>Bei</th><th>PDF</th></tr>'+
+    (ex||[]).map(e=>`<tr>
+      <td>${esc(e.title)}</td>
+      <td>${esc(e.class_name)}</td>
+      <td>${esc(e.subject)}</td>
+      <td>${money(e.price_tsh)}</td>
+      <td>${esc(e.file_path||'Haijawekwa')}</td>
+    </tr>`).join('')+'</table>';
+}
 </script></body></html>

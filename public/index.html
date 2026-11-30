@@ -6,18 +6,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PACHAS GLOBAL PUBLISHERS</title>
 <style>
+*{box-sizing:border-box}
 body{margin:0;background:#f4f7fb;color:#17243a;font-family:Arial}
 header{background:#10284b;color:white;padding:22px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .brand{font-size:24px;font-weight:900}
 .tag{font-size:12px;color:#d9e8f8}
-main{max-width:1050px;margin:28px auto;padding:0 16px}
-.hero,.panel,.card{background:white;border:1px solid #e1e8f0;border-radius:14px;padding:20px;margin-bottom:16px}
-.hero h1{color:#10284b;margin:0 0 8px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+main{max-width:1150px;margin:28px auto;padding:0 16px}
+.hero,.panel,.card,.pachas-side{background:white;border:1px solid #e1e8f0;border-radius:14px;padding:20px;margin-bottom:16px}
+.hero{background:linear-gradient(120deg,#10284b,#1769aa);color:white;padding:30px}
+.hero h1{margin:0 0 8px;color:white}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .card h3{color:#10284b}
 .price{font-size:21px;color:#16834a;font-weight:bold;margin:12px 0}
 button{background:#1769aa;color:white;border:0;border-radius:8px;padding:11px 14px;font-weight:bold;cursor:pointer}
-input{display:block;width:100%;box-sizing:border-box;padding:11px;border:1px solid #cbd5e1;border-radius:8px;margin:6px 0 12px}
+input{display:block;width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;margin:6px 0 12px}
 label{font-weight:bold;font-size:13px}
 .muted{color:#64748b;font-size:13px}
 .notice{background:#eff6ff;padding:12px;border-radius:8px;line-height:1.5;margin:12px 0}
@@ -29,8 +31,14 @@ table{border-collapse:collapse;width:100%;min-width:680px}
 td,th{text-align:left;border-bottom:1px solid #e5eaf0;padding:10px;font-size:13px}
 .scroll{overflow:auto}
 .danger{background:#b42318}
-.green{background:#16834a}
 .linkbox{overflow-wrap:anywhere;background:#f1f5f9;padding:10px;border-radius:8px}
+.store-layout{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:16px;align-items:start}
+.pachas-side{position:sticky;top:15px}
+.pachas-side h3{color:#10284b;margin:8px 0}
+.pachas-side a{display:block;text-decoration:none;color:#1769aa;padding:10px 4px;border-bottom:1px solid #eee;font-weight:bold}
+.pachas-side .wa{background:#16834a;color:white;text-align:center;border-radius:8px;margin-top:12px;padding:12px}
+footer{background:#10284b;color:white;text-align:center;padding:22px;margin-top:30px}
+@media(max-width:750px){.store-layout{grid-template-columns:1fr}.pachas-side{position:static}.brand{font-size:19px}}
 </style>
 </head>
 <body>
@@ -49,8 +57,8 @@ td,th{text-align:left;border-bottom:1px solid #e5eaf0;padding:10px;font-size:13p
 <main>
 <section id="store">
 <div class="hero">
-<h1>Nunua mtihani bila akaunti</h1>
-<p>Chagua mtihani, lipia kwa M-Pesa, kisha wasilisha kumbukumbu ya muamala.</p>
+<h1>Karibu PACHAS GLOBAL PUBLISHERS</h1>
+<p>Elimu bora, mitihani na huduma mbalimbali kwa maendeleo ya kizazi.</p>
 </div>
 
 <div class="notice">
@@ -59,7 +67,22 @@ td,th{text-align:left;border-bottom:1px solid #e5eaf0;padding:10px;font-size:13p
 Hakikisha jina na kiasi ni sahihi kabla ya kuthibitisha malipo.
 </div>
 
+<div class="store-layout">
 <div id="catalog" class="grid">Inapakia mitihani...</div>
+
+<aside class="pachas-side">
+<h3>HUDUMA ZETU</h3>
+<a href="#catalog">📚 Mitihani na Nyaraka za PDF</a>
+<a href="https://wa.me/255722908168" target="_blank">🖨️ Printing na Photocopy</a>
+<a href="https://wa.me/255722908168" target="_blank">✏️ Stationery</a>
+<a href="https://wa.me/255722908168" target="_blank">📝 Uandaaji wa Mitihani</a>
+<a href="https://wa.me/255722908168" target="_blank">📢 Matangazo na Picha</a>
+<h3>MAWASILIANO</h3>
+<p>Simu/WhatsApp: 0722 908 168</p>
+<a class="wa" href="https://wa.me/255722908168" target="_blank">WASILIANA NASI</a>
+<p class="muted">M-Pesa: 58401934</p>
+</aside>
+</div>
 </section>
 
 <section id="admin" class="hidden">
@@ -108,374 +131,166 @@ Hakikisha jina na kiasi ni sahihi kabla ya kuthibitisha malipo.
 </section>
 </main>
 
+<footer>
+<b>PACHAS GLOBAL PUBLISHERS</b>
+<p>Empowering Minds, Transforming Generations</p>
+<p>WhatsApp: 0722 908 168 | M-Pesa: 58401934</p>
+</footer>
+
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-let sb=null;
-let session=null;
-let exams=[];
-
+let sb=null,session=null,exams=[];
 const cfg=window.PACHAS_CONFIG||{};
 const MPESA_TILL='58401934';
 const MPESA_NAME='GEORGE BOAZ SWAI';
 
-if(
-  cfg.SUPABASE_URL?.startsWith('https://') &&
-  cfg.SUPABASE_ANON_KEY &&
-  !cfg.SUPABASE_ANON_KEY.startsWith('WEKA_')
-){
-  sb=window.supabase.createClient(
-    cfg.SUPABASE_URL,
-    cfg.SUPABASE_ANON_KEY
-  );
+if(cfg.SUPABASE_URL?.startsWith('https://')&&cfg.SUPABASE_ANON_KEY&&!cfg.SUPABASE_ANON_KEY.startsWith('WEKA_')){
+ sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
 }
 
 function page(p){
-  ['store','admin','download'].forEach(x=>{
-    document.getElementById(x).classList.toggle('hidden',x!==p);
-  });
-
-  document.getElementById('storeTab').classList.toggle('active',p==='store');
-  document.getElementById('adminTab').classList.toggle('active',p==='admin');
+ ['store','admin','download'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==p));
+ document.getElementById('storeTab').classList.toggle('active',p==='store');
+ document.getElementById('adminTab').classList.toggle('active',p==='admin');
 }
-
-function money(n){
-  return 'TSh '+Number(n||0).toLocaleString('en-US');
-}
-
+function money(n){return 'TSh '+Number(n||0).toLocaleString('en-US')}
 function esc(s){
-  return String(s??'').replace(/[&<>"']/g,c=>({
-    '&':'&amp;',
-    '<':'&lt;',
-    '>':'&gt;',
-    '"':'&quot;',
-    "'":'&#39;'
-  }[c]));
+ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
 async function loadExams(){
-  const catalog=document.getElementById('catalog');
-
-  if(!sb){
-    catalog.textContent='Mipangilio ya Supabase haijapatikana.';
-    return;
-  }
-
-  catalog.textContent='Inapakia mitihani...';
-
-  try{
-    const {data,error}=await sb
-      .from('exams')
-      .select('id,title,class_name,subject,price_tsh')
-      .eq('active',true)
-      .order('created_at',{ascending:false});
-
-    if(error){
-      catalog.textContent=error.message;
-      return;
-    }
-
-    exams=data||[];
-
-    catalog.innerHTML=exams.length
-      ? exams.map(e=>`
-        <article class="card">
-          <h3>${esc(e.title)}</h3>
-          <div class="muted">${esc(e.class_name)} · ${esc(e.subject)}</div>
-          <div class="price">${money(e.price_tsh)}</div>
-          <button onclick="order('${e.id}')">Nunua mtihani</button>
-        </article>
-      `).join('')
-      : 'Bado hakuna mitihani iliyowekwa.';
-
-  }catch(error){
-    catalog.textContent='Imeshindikana kupakia mitihani: '+error.message;
-  }
+ const catalog=document.getElementById('catalog');
+ if(!sb){catalog.textContent='Mipangilio ya Supabase haijapatikana.';return}
+ catalog.textContent='Inapakia mitihani...';
+ try{
+  const {data,error}=await sb.from('exams').select('id,title,class_name,subject,price_tsh').eq('active',true).order('created_at',{ascending:false});
+  if(error){catalog.textContent=error.message;return}
+  exams=data||[];
+  catalog.innerHTML=exams.length?exams.map(e=>`
+   <article class="card">
+    <h3>${esc(e.title)}</h3>
+    <div class="muted">${esc(e.class_name)} · ${esc(e.subject)}</div>
+    <div class="price">${money(e.price_tsh)}</div>
+    <button onclick="order('${e.id}')">Nunua mtihani</button>
+   </article>`).join(''):'Bado hakuna mitihani iliyowekwa.';
+ }catch(error){catalog.textContent='Imeshindikana kupakia mitihani: '+error.message}
 }
 
 async function order(id){
-  const e=exams.find(x=>x.id===id);
-
-  if(!e){
-    alert('Mtihani haujapatikana. Tafadhali jaribu tena.');
-    return;
-  }
-
-  const name=prompt('Andika jina lako:');
-  if(!name)return;
-
-  const phone=prompt('Andika namba yako ya simu:');
-  if(!phone)return;
-
-  alert(
-    'Lipa '+money(e.price_tsh)+
-    ' kwa M-Pesa Lipa Namba '+MPESA_TILL+
-    ' ('+MPESA_NAME+'). '+
-    'Baada ya kulipa, utaweka kumbukumbu ya muamala.'
-  );
-
-  const ref=prompt('Weka namba ya muamala wa M-Pesa:');
-  if(!ref)return;
-
-  try{
-    const r=await fetch(
-      cfg.SUPABASE_URL+'/functions/v1/create-order',
-      {
-        method:'POST',
-        headers:{
-          'Content-Type':'application/json',
-          'apikey':cfg.SUPABASE_ANON_KEY,
-          'Authorization':'Bearer '+cfg.SUPABASE_ANON_KEY
-        },
-        body:JSON.stringify({
-          exam_id:id,
-          customer_name:name,
-          phone:phone,
-          transaction_ref:ref
-        })
-      }
-    );
-
-    const j=await r.json();
-
-    if(!r.ok){
-      alert(j.error||'Oda haijatumwa. Jaribu tena.');
-      return;
-    }
-
-    alert(j.message||'Ombi limepokelewa. Subiri uthibitisho wa malipo.');
-
-  }catch(error){
-    alert('Tatizo la kutuma oda: '+error.message);
-  }
+ const e=exams.find(x=>x.id===id);
+ if(!e)return alert('Mtihani haujapatikana.');
+ const name=prompt('Andika jina lako:');if(!name)return;
+ const phone=prompt('Andika namba yako ya simu:');if(!phone)return;
+ alert('Lipa '+money(e.price_tsh)+' kwa M-Pesa Lipa Namba '+MPESA_TILL+' ('+MPESA_NAME+'). Baada ya kulipa, weka kumbukumbu ya muamala.');
+ const ref=prompt('Weka namba ya muamala wa M-Pesa:');if(!ref)return;
+ try{
+  const r=await fetch(cfg.SUPABASE_URL+'/functions/v1/create-order',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','apikey':cfg.SUPABASE_ANON_KEY,'Authorization':'Bearer '+cfg.SUPABASE_ANON_KEY},
+   body:JSON.stringify({exam_id:id,customer_name:name,phone:phone,transaction_ref:ref})
+  });
+  const j=await r.json();
+  if(!r.ok)return alert(j.error||'Oda haijatumwa. Jaribu tena.');
+  alert(j.message||'Ombi limepokelewa. Subiri uthibitisho wa malipo.');
+ }catch(error){alert('Tatizo la kutuma oda: '+error.message)}
 }
 
 async function login(){
-  if(!sb)return alert('Supabase haijawekwa kwenye config.js');
-
-  const {data,error}=await sb.auth.signInWithPassword({
-    email:document.getElementById('email').value,
-    password:document.getElementById('password').value
-  });
-
-  if(error)return alert(error.message);
-
-  session=data.session;
-  await showAdmin();
+ if(!sb)return alert('Supabase haijawekwa kwenye config.js');
+ const {data,error}=await sb.auth.signInWithPassword({email:document.getElementById('email').value,password:document.getElementById('password').value});
+ if(error)return alert(error.message);
+ session=data.session;await showAdmin();
 }
-
 async function logout(){
-  await sb.auth.signOut();
-  session=null;
-  document.getElementById('loginBox').classList.remove('hidden');
-  document.getElementById('adminBox').classList.add('hidden');
+ await sb.auth.signOut();session=null;
+ document.getElementById('loginBox').classList.remove('hidden');
+ document.getElementById('adminBox').classList.add('hidden');
 }
-
 async function showAdmin(){
-  const {data:{session:s}}=await sb.auth.getSession();
-  session=s;
-
-  if(!session)return;
-
-  document.getElementById('loginBox').classList.add('hidden');
-  document.getElementById('adminBox').classList.remove('hidden');
-  document.getElementById('adminEmail').textContent='Umeingia: '+session.user.email;
-
-  await loadAdmin();
+ const {data:{session:s}}=await sb.auth.getSession();session=s;
+ if(!session)return;
+ document.getElementById('loginBox').classList.add('hidden');
+ document.getElementById('adminBox').classList.remove('hidden');
+ document.getElementById('adminEmail').textContent='Umeingia: '+session.user.email;
+ await loadAdmin();
 }
 
 async function addExam(){
-  const f=document.getElementById('pdf').files[0];
-
-  if(!f || f.type!=='application/pdf' || f.size>10*1024*1024){
-    return alert('Chagua PDF halali isiyozidi 10MB.');
-  }
-
-  const title=document.getElementById('title').value.trim();
-  const klass=document.getElementById('klass').value.trim();
-  const subject=document.getElementById('subject').value.trim();
-  const price=Number(document.getElementById('price').value);
-
-  if(!title||!klass||!subject||!price||price<=0){
-    return alert('Jaza jina, darasa, somo na bei sahihi.');
-  }
-
-  const path=crypto.randomUUID()+'.pdf';
-
-  const up=await sb.storage
-    .from('exam-pdfs')
-    .upload(path,f,{contentType:'application/pdf',upsert:false});
-
-  if(up.error)return alert(up.error.message);
-
-  const {error}=await sb.from('exams').insert({
-    title:title,
-    class_name:klass,
-    subject:subject,
-    price:price,
-    price_tsh:price,
-    file_path:path,
-    is_active:true,
-    active:true
-  });
-
-  if(error){
-    await sb.storage.from('exam-pdfs').remove([path]);
-    return alert(error.message);
-  }
-
-  alert('Mtihani umehifadhiwa.');
-  document.getElementById('title').value='';
-  document.getElementById('klass').value='';
-  document.getElementById('subject').value='';
-  document.getElementById('price').value='';
-  document.getElementById('pdf').value='';
-
-  await loadAdmin();
-  await loadExams();
+ const f=document.getElementById('pdf').files[0];
+ if(!f||f.type!=='application/pdf'||f.size>10*1024*1024)return alert('Chagua PDF halali isiyozidi 10MB.');
+ const title=document.getElementById('title').value.trim();
+ const klass=document.getElementById('klass').value.trim();
+ const subject=document.getElementById('subject').value.trim();
+ const price=Number(document.getElementById('price').value);
+ if(!title||!klass||!subject||!price||price<=0)return alert('Jaza jina, darasa, somo na bei sahihi.');
+ const path=crypto.randomUUID()+'.pdf';
+ const up=await sb.storage.from('EXAMS').upload(path,f,{contentType:'application/pdf',upsert:false});
+ if(up.error)return alert(up.error.message);
+ const {error}=await sb.from('exams').insert({title,class_name:klass,subject,price,price_tsh:price,file_path:path,is_active:true,active:true});
+ if(error){await sb.storage.from('EXAMS').remove([path]);return alert(error.message)}
+ alert('Mtihani umehifadhiwa.');
+ ['title','klass','subject','price','pdf'].forEach(id=>document.getElementById(id).value='');
+ await loadAdmin();await loadExams();
 }
 
 async function loadAdmin(){
-  const {data:orders,error}=await sb.from('orders')
-    .select('id,customer_name,phone,transaction_ref,status,created_at,exams(title,price_tsh)')
-    .order('created_at',{ascending:false});
+ const {data:orders,error}=await sb.from('orders').select('id,customer_name,phone,transaction_ref,status,created_at,exams(title,price_tsh)').order('created_at',{ascending:false});
+ if(error){document.getElementById('orders').textContent=error.message;return}
+ document.getElementById('orders').innerHTML='<table><tr><th>Mteja</th><th>Simu</th><th>Mtihani/Bei</th><th>Muamala</th><th>Hali</th><th>Kitendo</th></tr>'+
+ (orders||[]).map(o=>`<tr><td>${esc(o.customer_name)}</td><td>${esc(o.phone)}</td><td>${esc(o.exams?.title)}<br>${money(o.exams?.price_tsh||0)}</td><td>${esc(o.transaction_ref)}</td><td>${esc(o.status)}</td><td>${o.status==='pending'?`<button onclick="decide('${o.id}')">KUBALI</button>`:'IMEKAMILIKA'}</td></tr>`).join('')+'</table>';
 
-  if(error){
-    document.getElementById('orders').textContent=error.message;
-    return;
-  }
-
-  document.getElementById('orders').innerHTML=
-    '<table><tr><th>Mteja</th><th>Simu</th><th>Mtihani/Bei</th><th>Muamala</th><th>Hali</th><th>Kitendo</th></tr>'+
-    (orders||[]).map(o=>`<tr>
-      <td>${esc(o.customer_name)}</td>
-      <td>${esc(o.phone)}</td>
-      <td>${esc(o.exams?.title)}<br>${money(o.exams?.price_tsh||0)}</td>
-      <td>${esc(o.transaction_ref)}</td>
-      <td>${esc(o.status)}</td>
-      <td>${o.status==='pending'?`<button onclick="decide('${o.id}')">KUBALI</button>`:'IMEKAMILIKA'}</td>
-    </tr>`).join('')+'</table>';
-
-  const {data:ex,error:examError}=await sb.from('exams')
-    .select('id,title,class_name,subject,price_tsh,file_path')
-    .order('created_at',{ascending:false});
-
-  if(examError){
-    document.getElementById('adminCatalog').textContent=examError.message;
-    return;
-  }
-
-  document.getElementById('adminCatalog').innerHTML=
-    '<table><tr><th>Mtihani</th><th>Darasa</th><th>Somo</th><th>Bei</th><th>PDF</th></tr>'+
-    (ex||[]).map(e=>`<tr>
-      <td>${esc(e.title)}</td>
-      <td>${esc(e.class_name)}</td>
-      <td>${esc(e.subject)}</td>
-      <td>${money(e.price_tsh)}</td>
-      <td>${esc(e.file_path||'Haijawekwa')}</td>
-    </tr>`).join('')+'</table>';
+ const {data:ex,error:examError}=await sb.from('exams').select('id,title,class_name,subject,price_tsh,file_path').order('created_at',{ascending:false});
+ if(examError){document.getElementById('adminCatalog').textContent=examError.message;return}
+ document.getElementById('adminCatalog').innerHTML='<table><tr><th>Mtihani</th><th>Darasa</th><th>Somo</th><th>Bei</th><th>PDF</th></tr>'+
+ (ex||[]).map(e=>`<tr><td>${esc(e.title)}</td><td>${esc(e.class_name)}</td><td>${esc(e.subject)}</td><td>${money(e.price_tsh)}</td><td>${esc(e.file_path||'Haijawekwa')}</td></tr>`).join('')+'</table>';
 }
 
 async function decide(id){
-  if(!confirm('Je, umethibitisha malipo haya kwenye M-Pesa?'))return;
-
-  const {data:{session:s}}=await sb.auth.getSession();
-
-  if(!s){
-    alert('Ingia tena kwenye Admin.');
-    return;
-  }
-
-  try{
-    const r=await fetch(
-      cfg.SUPABASE_URL+'/functions/v1/admin-approve',
-      {
-        method:'POST',
-        headers:{
-          'Content-Type':'application/json',
-          'apikey':cfg.SUPABASE_ANON_KEY,
-          'Authorization':'Bearer '+s.access_token
-        },
-        body:JSON.stringify({order_id:id})
-      }
-    );
-
-    const j=await r.json();
-
-    if(!r.ok){
-      alert(j.error||'Imeshindikana kuidhinisha oda.');
-      return;
-    }
-
-    const link=location.origin+location.pathname+
-      '?download='+encodeURIComponent(j.download_token);
-
-    document.getElementById('approvedLink').innerHTML=
-      '<div class="notice"><b>Malipo yameidhinishwa.</b><p>Mpe mteja kiungo hiki cha kupakua PDF:</p>'+
-      '<div class="linkbox"><a href="'+esc(link)+'" target="_blank">'+esc(link)+'</a></div>'+
-      '<p>Kiungo kinaisha muda baada ya saa 24.</p></div>';
-
-    alert('Oda imeidhinishwa. Nakili kiungo umtumie mteja.');
-    await loadAdmin();
-
-  }catch(error){
-    alert('Tatizo: '+error.message);
-  }
+ if(!confirm('Je, umethibitisha malipo haya kwenye M-Pesa?'))return;
+ const {data:{session:s}}=await sb.auth.getSession();
+ if(!s)return alert('Ingia tena kwenye Admin.');
+ try{
+  const r=await fetch(cfg.SUPABASE_URL+'/functions/v1/admin-approve',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','apikey':cfg.SUPABASE_ANON_KEY,'Authorization':'Bearer '+s.access_token},
+   body:JSON.stringify({order_id:id})
+  });
+  const j=await r.json();
+  if(!r.ok)return alert(j.error||'Imeshindikana kuidhinisha oda.');
+  const link=location.origin+location.pathname+'?download='+encodeURIComponent(j.download_token);
+  document.getElementById('approvedLink').innerHTML='<div class="notice"><b>Malipo yameidhinishwa.</b><p>Mpe mteja kiungo hiki cha kupakua PDF:</p><div class="linkbox"><a href="'+esc(link)+'" target="_blank">'+esc(link)+'</a></div><p>Kiungo kinaisha muda baada ya saa 24.</p></div>';
+  alert('Oda imeidhinishwa. Nakili kiungo umtumie mteja.');
+  await loadAdmin();
+ }catch(error){alert('Tatizo: '+error.message)}
 }
 
 async function getDownload(){
-  const token=new URLSearchParams(location.search).get('download');
-
-  if(!token){
-    document.getElementById('downloadMsg').textContent='Kiungo hakipo.';
-    return;
-  }
-
-  try{
-    const r=await fetch(
-      cfg.SUPABASE_URL+'/functions/v1/download-order',
-      {
-        method:'POST',
-        headers:{
-          'Content-Type':'application/json',
-          'apikey':cfg.SUPABASE_ANON_KEY,
-          'Authorization':'Bearer '+cfg.SUPABASE_ANON_KEY
-        },
-        body:JSON.stringify({token:token})
-      }
-    );
-
-    const j=await r.json();
-
-    if(!r.ok||!j.download_url){
-      document.getElementById('downloadMsg').textContent=
-        j.error||'Kiungo si sahihi au muda wake umeisha.';
-      return;
-    }
-
-    window.location.href=j.download_url;
-
-  }catch(error){
-    document.getElementById('downloadMsg').textContent=
-      'Imeshindikana kupakua: '+error.message;
-  }
+ const token=new URLSearchParams(location.search).get('download');
+ if(!token){document.getElementById('downloadMsg').textContent='Kiungo hakipo.';return}
+ try{
+  const r=await fetch(cfg.SUPABASE_URL+'/functions/v1/download-order',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','apikey':cfg.SUPABASE_ANON_KEY,'Authorization':'Bearer '+cfg.SUPABASE_ANON_KEY},
+   body:JSON.stringify({token})
+  });
+  const j=await r.json();
+  if(!r.ok||!j.download_url){document.getElementById('downloadMsg').textContent=j.error||'Kiungo si sahihi au muda wake umeisha.';return}
+  window.location.href=j.download_url;
+ }catch(error){document.getElementById('downloadMsg').textContent='Imeshindikana kupakua: '+error.message}
 }
 
 async function start(){
-  const token=new URLSearchParams(location.search).get('download');
-
-  if(token){
-    page('download');
-    document.getElementById('downloadMsg').textContent=
-      'Bonyeza hapa ili kupakua mtihani wako.';
-    document.getElementById('downloadBtn').classList.remove('hidden');
-    return;
-  }
-
-  await loadExams();
+ const token=new URLSearchParams(location.search).get('download');
+ if(token){
+  page('download');
+  document.getElementById('downloadMsg').textContent='Bonyeza hapa ili kupakua mtihani wako.';
+  document.getElementById('downloadBtn').classList.remove('hidden');
+  return;
+ }
+ await loadExams();
 }
-
 start();
 </script>
 </body>

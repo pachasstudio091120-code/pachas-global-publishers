@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="sw">
 <head>
@@ -66,8 +67,8 @@ footer{background:#10284b;color:white;text-align:center;padding:22px;margin-top:
 </head>
 <body>
 
-<div class="banner">
-<img src="Pachas%20Global%20Publishers%20Education%20Banner.png" alt="PACHAS GLOBAL PUBLISHERS">
+<div class="banner" id="topBanner">
+<img id="topBannerImage" src="Pachas%20Global%20Publishers%20Education%20Banner.png" alt="PACHAS GLOBAL PUBLISHERS">
 </div>
 
 <header>
@@ -132,6 +133,15 @@ Hakikisha jina na kiasi ni sahihi kabla ya kuthibitisha malipo.
 <div id="adminBox" class="hidden">
 <p id="adminEmail"></p>
 <button class="danger" onclick="logout()">Toka</button>
+
+<hr>
+<h3>🖼️ BANNER KUBWA YA JUU</h3>
+<label><input id="bannerActive" type="checkbox" style="display:inline;width:auto;margin:0 7px 0 0"> ON — IONEKANE KWA WATEJA</label>
+<p class="muted">Ondoa tiki na uhifadhi ili kuificha. Unaweza kupakia picha mpya wakati wowote.</p>
+<label>Chagua picha mpya ya banner</label>
+<input id="bannerImageFile" type="file" accept="image/*">
+<button id="saveBannerBtn" onclick="saveBannerSettings()">HIFADHI HALI YA BANNER</button>
+<button id="uploadBannerBtn" onclick="uploadBannerImage()">BADILISHA PICHA YA BANNER</button>
 
 <hr>
 <h3>⚙️ MIPANGILIO YA HUDUMA NA MAWASILIANO</h3>
@@ -201,7 +211,7 @@ Hakikisha jina na kiasi ni sahihi kabla ya kuthibitisha malipo.
 
 <script>
 let sb=null,session=null,exams=[],ads=[],adIndex=0,adTimer=null;
-let siteSettings={services_active:true,contact_numbers:'0722908168'};
+let siteSettings={services_active:true,contact_numbers:'0722908168',banner_active:true,banner_image_path:null};
 
 const cfg=window.PACHAS_CONFIG||{};
 const MPESA_TILL='58401934';
@@ -243,7 +253,7 @@ function renderSiteSettings(){
   if(contactBox){
     contactBox.innerHTML=numbers.map(n=>{
       const href=phoneHref(n);
-      const wa=href.replace(/\D/g,'');
+      const wa=href.replace(/\\D/g,'');
       return `<p>📞 <a href="tel:${esc(href)}">${esc(n)}</a></p>
         <a class="wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WASILIANA NASI</a>`;
     }).join('')||'<p class="muted">Namba za mawasiliano hazijawekwa.</p>';
@@ -251,6 +261,15 @@ function renderSiteSettings(){
 
   const footer=document.getElementById('footerContacts');
   if(footer)footer.textContent='Simu: '+(numbers.join(' | ')||'Hazijawekwa')+' | M-Pesa: '+MPESA_TILL;
+
+  const banner=document.getElementById('topBanner');
+  const bannerImage=document.getElementById('topBannerImage');
+  if(banner)banner.classList.toggle('hidden',siteSettings.banner_active!==true);
+  if(bannerImage){
+    bannerImage.src=siteSettings.banner_image_path?adUrl(siteSettings.banner_image_path):'Pachas%20Global%20Publishers%20Education%20Banner.png';
+  }
+  const bannerToggle=document.getElementById('bannerActive');
+  if(bannerToggle)bannerToggle.checked=siteSettings.banner_active===true;
 
   const toggle=document.getElementById('servicesActive');
   const input=document.getElementById('contactNumbers');
@@ -261,16 +280,59 @@ function renderSiteSettings(){
 async function loadSiteSettings(){
   if(!sb){renderSiteSettings();return}
   const {data,error}=await sb.from('site_settings')
-    .select('services_active,contact_numbers').eq('id','main').maybeSingle();
+    .select('services_active,contact_numbers,banner_active,banner_image_path').eq('id','main').maybeSingle();
   if(error){
     console.error('Mipangilio ya tovuti:',error.message);
   }else if(data){
     siteSettings={
       services_active:data.services_active===true,
-      contact_numbers:data.contact_numbers||'0722908168'
+      contact_numbers:data.contact_numbers||'0722908168',
+      banner_active:data.banner_active!==false,
+      banner_image_path:data.banner_image_path||null
     };
   }
   renderSiteSettings();
+}
+
+async function saveBannerSettings(){
+  if(!session)return alert('Ingia kwanza kwenye Admin.');
+  const active=document.getElementById('bannerActive').checked;
+  const btn=document.getElementById('saveBannerBtn');
+  btn.disabled=true;btn.textContent='Inahifadhi...';
+  try{
+    const {error}=await sb.from('site_settings').update({banner_active:active}).eq('id','main');
+    if(error)throw error;
+    siteSettings.banner_active=active;
+    renderSiteSettings();
+    alert(active?'Banner imewashwa na itaonekana kwa wateja.':'Banner imezimwa na imefichwa kwa wateja.');
+  }catch(error){
+    alert('Imeshindikana kuhifadhi hali ya banner: '+error.message);
+  }finally{btn.disabled=false;btn.textContent='HIFADHI HALI YA BANNER';}
+}
+
+async function uploadBannerImage(){
+  if(!session)return alert('Ingia kwanza kwenye Admin.');
+  const file=document.getElementById('bannerImageFile').files[0];
+  if(!file)return alert('Chagua picha ya banner kwanza.');
+  if(!file.type.startsWith('image/')||file.size>10*1024*1024)return alert('Chagua picha halali isiyozidi 10MB.');
+  const btn=document.getElementById('uploadBannerBtn');
+  btn.disabled=true;btn.textContent='Inapakia picha...';
+  let newPath=null;
+  try{
+    newPath='banner-'+crypto.randomUUID()+'.'+fileExt(file);
+    const up=await sb.storage.from('ADS').upload(newPath,file,{contentType:file.type,upsert:false});
+    if(up.error)throw up.error;
+    const oldPath=siteSettings.banner_image_path;
+    const {error}=await sb.from('site_settings').update({banner_image_path:newPath,banner_active:true}).eq('id','main');
+    if(error){await sb.storage.from('ADS').remove([newPath]);throw error;}
+    siteSettings.banner_image_path=newPath;
+    siteSettings.banner_active=true;
+    document.getElementById('bannerImageFile').value='';
+    renderSiteSettings();
+    if(oldPath){const removed=await sb.storage.from('ADS').remove([oldPath]);if(removed.error)console.warn('Picha ya zamani haikufutwa:',removed.error.message);}
+    alert('Picha ya banner imebadilishwa vizuri na banner imewashwa.');
+  }catch(error){alert('Imeshindikana kubadilisha picha ya banner: '+error.message);}
+  finally{btn.disabled=false;btn.textContent='BADILISHA PICHA YA BANNER';}
 }
 
 async function saveSiteSettings(){
@@ -289,7 +351,7 @@ async function saveSiteSettings(){
     }).eq('id','main');
     if(error)throw error;
 
-    siteSettings={services_active:servicesActive,contact_numbers:contactNumbers};
+    siteSettings={...siteSettings,services_active:servicesActive,contact_numbers:contactNumbers};
     renderSiteSettings();
     alert('Mipangilio imehifadhiwa vizuri.');
   }catch(error){

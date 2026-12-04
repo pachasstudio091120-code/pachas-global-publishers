@@ -66,7 +66,7 @@ footer{background:#10284b;color:white;text-align:center;padding:22px;margin-top:
 </head>
 <body>
 
-<div class="banner">
+<div class="banner" id="topBanner">
 <img src="Pachas%20Global%20Publishers%20Education%20Banner.png" alt="PACHAS GLOBAL PUBLISHERS">
 </div>
 
@@ -135,6 +135,8 @@ Hakikisha jina na kiasi ni sahihi kabla ya kuthibitisha malipo.
 
 <hr>
 <h3>⚙️ MIPANGILIO YA HUDUMA NA MAWASILIANO</h3>
+<label><input id="bannerActive" type="checkbox" style="display:inline;width:auto;margin:0 7px 0 0"> WASHA BANNER YA JUU</label>
+<p class="muted">Ondoa tiki ili banner kubwa ya juu isionekane kwa wateja.</p>
 <label><input id="servicesActive" type="checkbox" style="display:inline;width:auto;margin:0 7px 0 0"> WASHA HUDUMA ZETU</label>
 <p class="muted">Ondoa tiki ili sehemu ya HUDUMA ZETU isionekane kwa wateja. Mawasiliano yataendelea kuonekana.</p>
 <label>Namba za simu (tenganisha kwa koma au kila namba iwe mstari wake)</label>
@@ -201,7 +203,7 @@ Hakikisha jina na kiasi ni sahihi kabla ya kuthibitisha malipo.
 
 <script>
 let sb=null,session=null,exams=[],ads=[],adIndex=0,adTimer=null;
-let siteSettings={services_active:true,contact_numbers:'0722908168'};
+let siteSettings={services_active:true,contact_numbers:'0722908168',banner_active:true};
 
 const cfg=window.PACHAS_CONFIG||{};
 const MPESA_TILL='58401934';
@@ -238,6 +240,12 @@ function renderSiteSettings(){
   const services=document.getElementById('servicesBlock');
   if(services)services.classList.toggle('hidden',siteSettings.services_active!==true);
 
+  const banner=document.getElementById('topBanner');
+  if(banner)banner.classList.toggle('hidden',siteSettings.banner_active!==true);
+
+  const bannerToggle=document.getElementById('bannerActive');
+  if(bannerToggle)bannerToggle.checked=siteSettings.banner_active===true;
+
   const numbers=phoneList();
   const contactBox=document.getElementById('publicContacts');
   if(contactBox){
@@ -261,13 +269,14 @@ function renderSiteSettings(){
 async function loadSiteSettings(){
   if(!sb){renderSiteSettings();return}
   const {data,error}=await sb.from('site_settings')
-    .select('services_active,contact_numbers').eq('id','main').maybeSingle();
+    .select('services_active,contact_numbers,banner_active').eq('id','main').maybeSingle();
   if(error){
     console.error('Mipangilio ya tovuti:',error.message);
   }else if(data){
     siteSettings={
       services_active:data.services_active===true,
-      contact_numbers:data.contact_numbers||'0722908168'
+      contact_numbers:data.contact_numbers||'0722908168',
+      banner_active:data.banner_active!==false
     };
   }
   renderSiteSettings();
@@ -275,21 +284,31 @@ async function loadSiteSettings(){
 
 async function saveSiteSettings(){
   if(!session)return alert('Ingia kwanza kwenye Admin.');
+
   const servicesActive=document.getElementById('servicesActive').checked;
+  const bannerActive=document.getElementById('bannerActive').checked;
   const contactNumbers=document.getElementById('contactNumbers').value.trim();
   if(!contactNumbers)return alert('Weka angalau namba moja ya simu.');
 
   const btn=document.getElementById('saveSiteSettingsBtn');
   btn.disabled=true;
   btn.textContent='Inahifadhi...';
+
   try{
     const {error}=await sb.from('site_settings').update({
       services_active:servicesActive,
-      contact_numbers:contactNumbers
+      contact_numbers:contactNumbers,
+      banner_active:bannerActive
     }).eq('id','main');
+
     if(error)throw error;
 
-    siteSettings={services_active:servicesActive,contact_numbers:contactNumbers};
+    siteSettings={
+      services_active:servicesActive,
+      contact_numbers:contactNumbers,
+      banner_active:bannerActive
+    };
+
     renderSiteSettings();
     alert('Mipangilio imehifadhiwa vizuri.');
   }catch(error){

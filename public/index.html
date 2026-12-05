@@ -749,6 +749,64 @@ async function changeExamCover(id,file){
   }
 }
 
+async function generateExamPreview(id){
+  if(!session)return alert('Ingia kwanza kwenye Admin.');
+  const answer=prompt('Unataka preview ya kurasa ngapi? Andika 1, 2 au 3:', '2');
+  if(answer===null)return;
+  const pages=Number(answer);
+  if(!Number.isInteger(pages)||pages<1||pages>3)
+    return alert('Weka idadi ya kurasa 1, 2 au 3.');
+
+  let newPath=null;
+  try{
+    const {data:exam,error}=await sb.from('exams')
+      .select('file_path,preview_path')
+      .eq('id',id)
+      .single();
+    if(error)throw error;
+    if(!exam.file_path)throw new Error('PDF kamili haijapatikana.');
+
+    const {data:signed,error:signedError}=await sb.storage.from('EXAMS')
+      .createSignedUrl(exam.file_path,120);
+    if(signedError)throw signedError;
+
+    const response=await fetch(signed.signedUrl);
+    if(!response.ok)throw new Error('Imeshindikana kusoma PDF ya mtihani.');
+    const sourceDoc=await PDFLib.PDFDocument.load(await response.arrayBuffer());
+    if(pages>sourceDoc.getPageCount())
+      throw new Error('PDF hii ina kurasa '+sourceDoc.getPageCount()+' tu.');
+
+    const previewDoc=await PDFLib.PDFDocument.create();
+    const selected=await previewDoc.copyPages(sourceDoc,Array.from({length:pages},(_,i)=>i));
+    selected.forEach(pg=>previewDoc.addPage(pg));
+    const previewBytes=await previewDoc.save();
+
+    newPath='preview-'+crypto.randomUUID()+'.pdf';
+    const uploaded=await sb.storage.from('ADS').upload(newPath,previewBytes,{
+      contentType:'application/pdf',
+      upsert:false
+    });
+    if(uploaded.error)throw uploaded.error;
+
+    const {error:updateError}=await sb.from('exams')
+      .update({preview_path:newPath,preview_pages:pages})
+      .eq('id',id);
+    if(updateError)throw updateError;
+
+    if(exam.preview_path){
+      const removed=await sb.storage.from('ADS').remove([exam.preview_path]);
+      if(removed.error)console.warn('Preview ya zamani haikuondolewa:',removed.error.message);
+    }
+
+    alert('Preview ya kurasa '+pages+' imetengenezwa vizuri.');
+    await loadAdmin();
+    await loadExams();
+  }catch(error){
+    if(newPath)await sb.storage.from('ADS').remove([newPath]);
+    alert('Imeshindikana kutengeneza preview: '+error.message);
+  }
+}
+
 async function toggleExam(id,current){
   if(!session)return alert('Ingia kwanza kwenye Admin.');
 
@@ -783,7 +841,7 @@ async function deleteExam(id){
     }
 
     const {data:exam,error:examError}=await sb.from('exams')
-      .select('file_path,cover_path')
+      .select('file_path,cover_path,preview_path')
       .eq('id',id)
       .single();
 
@@ -802,6 +860,10 @@ async function deleteExam(id){
     if(exam.cover_path){
       const coverRemoved=await sb.storage.from('ADS').remove([exam.cover_path]);
       if(coverRemoved.error)warning+='\nKava halikuweza kufutwa kwenye Storage: '+coverRemoved.error.message;
+    }
+    if(exam.preview_path){
+      const previewRemoved=await sb.storage.from('ADS').remove([exam.preview_path]);
+      if(previewRemoved.error)warning+='\nPreview haikuweza kufutwa kwenye Storage: '+previewRemoved.error.message;
     }
 
     alert('Mtihani umeondolewa kwenye mfumo.'+warning);
@@ -860,6 +922,7 @@ async function loadAdmin(){
           </td>
           <td>${e.preview_path?`Kurasa ${Number(e.preview_pages)||1}`:'Hakuna'}</td>
           <td>
+            <button class="success" onclick="generateExamPreview('${e.id}')">${e.preview_path?'BADILI PREVIEW':'TENGENEZA PREVIEW'}</button>
             <button class="${isOn?'warning':'success'}" onclick="toggleExam('${e.id}',${isOn})">${isOn?'ZIMA':'WASHA'}</button>
             <button class="danger" onclick="deleteExam('${e.id}')">FUTA</button>
           </td>

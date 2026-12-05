@@ -170,6 +170,9 @@ Hakikisha jina na kiasi ni sahihi kabla ya kuthibitisha malipo.
 <input id="pdf" type="file" accept="application/pdf">
 <label>Kava la mtihani (hiari, picha isizidi 10MB)</label>
 <input id="cover" type="file" accept="image/*">
+<label>Kurasa za preview ya bure (0 hadi 3)</label>
+<input id="previewPages" type="number" min="0" max="3" value="2">
+<p class="muted">0 = hakuna preview. Kurasa 1–3 zitaonekana kwa wateja kabla ya kununua.</p>
 <button id="addExamBtn" onclick="addExam()">HIFADHI MTIHANI</button>
 
 <hr>
@@ -192,6 +195,16 @@ Hakikisha jina na kiasi ni sahihi kabla ya kuthibitisha malipo.
 </section>
 </main>
 
+<div id="previewModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:9999;padding:3vh 3vw">
+  <div style="background:white;border-radius:12px;max-width:900px;height:94vh;margin:auto;padding:10px;display:flex;flex-direction:column">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <b>PREVIEW YA BURE — PACHAS GLOBAL PUBLISHERS</b>
+      <button class="danger" onclick="closePreview()">FUNGA ✕</button>
+    </div>
+    <iframe id="previewFrame" title="Preview ya mtihani" style="width:100%;flex:1;border:0;margin-top:8px"></iframe>
+  </div>
+</div>
+
 <footer>
 <b>PACHAS GLOBAL PUBLISHERS</b>
 <p>Empowering Minds, Transforming Generations</p>
@@ -200,6 +213,7 @@ Hakikisha jina na kiasi ni sahihi kabla ya kuthibitisha malipo.
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 
 <script>
 let sb=null,session=null,exams=[],ads=[],adIndex=0,adTimer=null;
@@ -381,7 +395,7 @@ async function loadExams(){
 
   try{
     const {data,error}=await sb.from('exams')
-      .select('id,title,class_name,subject,price_tsh,cover_path')
+      .select('id,title,class_name,subject,price_tsh,cover_path,preview_path,preview_pages')
       .eq('active',true)
       .order('created_at',{ascending:false});
 
@@ -394,11 +408,25 @@ async function loadExams(){
         <h3>${esc(e.title)}</h3>
         <div class="muted">${esc(e.class_name)} · ${esc(e.subject)}</div>
         <div class="price">${money(e.price_tsh)}</div>
+        ${e.preview_path?`<button class="success" onclick="showPreview('${e.id}')">ANGALIA PREVIEW YA BURE (${Number(e.preview_pages)||1} kurasa)</button>`:''}
         <button onclick="order('${e.id}')">Nunua mtihani</button>
       </article>`).join(''):'Bado hakuna mitihani iliyowekwa.';
   }catch(error){
     catalog.textContent='Imeshindikana kupakia mitihani: '+error.message;
   }
+}
+
+function showPreview(id){
+  const exam=exams.find(x=>x.id===id);
+  if(!exam||!exam.preview_path)return alert('Preview haipatikani kwa sasa.');
+  document.getElementById('previewFrame').src=adUrl(exam.preview_path)+'#toolbar=1&navpanes=0';
+  document.getElementById('previewModal').classList.remove('hidden');
+  document.body.style.overflow='hidden';
+}
+function closePreview(){
+  document.getElementById('previewModal').classList.add('hidden');
+  document.getElementById('previewFrame').src='about:blank';
+  document.body.style.overflow='';
 }
 
 async function order(id){
@@ -597,7 +625,10 @@ async function addExam(){
   const klass=document.getElementById('klass').value.trim();
   const subject=document.getElementById('subject').value.trim();
   const price=Number(document.getElementById('price').value);
+  const previewPages=Number(document.getElementById('previewPages').value||0);
 
+  if(!Number.isInteger(previewPages)||previewPages<0||previewPages>3)
+    return alert('Preview iwe kurasa 0 hadi 3.');
   if(!title||!klass||!subject||!price||price<=0)
     return alert('Jaza jina, darasa, somo na bei sahihi.');
 
@@ -605,9 +636,25 @@ async function addExam(){
   btn.disabled=true;
   btn.textContent='Inahifadhi...';
 
-  let pdfPath=null,coverPath=null;
+  let pdfPath=null,coverPath=null,previewPath=null;
 
   try{
+    if(previewPages>0){
+      if(!window.PDFLib)throw new Error('Huduma ya kutengeneza preview haijapakia. Refresh ukurasa ujaribu tena.');
+      const sourceDoc=await PDFLib.PDFDocument.load(await f.arrayBuffer());
+      if(previewPages>sourceDoc.getPageCount())
+        throw new Error('PDF hii ina kurasa '+sourceDoc.getPageCount()+' tu. Punguza idadi ya preview.');
+      const previewDoc=await PDFLib.PDFDocument.create();
+      const selected=await previewDoc.copyPages(sourceDoc,Array.from({length:previewPages},(_,i)=>i));
+      selected.forEach(pg=>previewDoc.addPage(pg));
+      const previewBytes=await previewDoc.save();
+      previewPath='preview-'+crypto.randomUUID()+'.pdf';
+      const previewUp=await sb.storage.from('ADS').upload(
+        previewPath,previewBytes,{contentType:'application/pdf',upsert:false}
+      );
+      if(previewUp.error)throw previewUp.error;
+    }
+
     pdfPath=crypto.randomUUID()+'.pdf';
     const pdfUp=await sb.storage.from('EXAMS').upload(pdfPath,f,{
       contentType:'application/pdf',
@@ -632,6 +679,8 @@ async function addExam(){
       price_tsh:price,
       file_path:pdfPath,
       cover_path:coverPath,
+      preview_path:previewPath,
+      preview_pages:previewPages,
       is_active:true,
       active:true
     });
@@ -642,12 +691,14 @@ async function addExam(){
     ['title','klass','subject','price','pdf','cover'].forEach(id=>{
       document.getElementById(id).value='';
     });
+    document.getElementById('previewPages').value='2';
 
     await loadAdmin();
     await loadExams();
   }catch(error){
     if(pdfPath)await sb.storage.from('EXAMS').remove([pdfPath]);
     if(coverPath)await sb.storage.from('ADS').remove([coverPath]);
+    if(previewPath)await sb.storage.from('ADS').remove([previewPath]);
     alert('Tatizo la kuhifadhi mtihani: '+error.message);
   }finally{
     btn.disabled=false;
@@ -784,7 +835,7 @@ async function loadAdmin(){
       </tr>`).join('')+'</table>';
 
   const {data:ex,error:examError}=await sb.from('exams')
-    .select('id,title,class_name,subject,price_tsh,file_path,cover_path,active,is_active')
+    .select('id,title,class_name,subject,price_tsh,file_path,cover_path,preview_path,preview_pages,active,is_active')
     .order('created_at',{ascending:false});
 
   if(examError){
@@ -793,7 +844,7 @@ async function loadAdmin(){
   }
 
   document.getElementById('adminCatalog').innerHTML=
-    '<table><tr><th>Mtihani</th><th>Darasa</th><th>Somo</th><th>Bei</th><th>Hali</th><th>Kava</th><th>Vitendo</th></tr>'+
+    '<table><tr><th>Mtihani</th><th>Darasa</th><th>Somo</th><th>Bei</th><th>Hali</th><th>Kava</th><th>Preview</th><th>Vitendo</th></tr>'+
     (ex||[]).map(e=>{
       const isOn=e.active===true;
       return `
@@ -807,6 +858,7 @@ async function loadAdmin(){
             ${e.cover_path?'<span class="status-on">Lipo</span>':'<span class="muted">Hakuna</span>'}
             <input type="file" accept="image/*" onchange="changeExamCover('${e.id}',this.files[0])">
           </td>
+          <td>${e.preview_path?`Kurasa ${Number(e.preview_pages)||1}`:'Hakuna'}</td>
           <td>
             <button class="${isOn?'warning':'success'}" onclick="toggleExam('${e.id}',${isOn})">${isOn?'ZIMA':'WASHA'}</button>
             <button class="danger" onclick="deleteExam('${e.id}')">FUTA</button>

@@ -920,11 +920,14 @@ async function loadAdmin(){
             ${e.cover_path?'<span class="status-on">Lipo</span>':'<span class="muted">Hakuna</span>'}
             <input type="file" accept="image/*" onchange="changeExamCover('${e.id}',this.files[0])">
           </td>
-          <td>${e.preview_path?`Kurasa ${Number(e.preview_pages)||1}`:'Hakuna'}</td>
           <td>
-            <button class="success" onclick="generateExamPreview('${e.id}')">${e.preview_path?'BADILI PREVIEW':'TENGENEZA PREVIEW'}</button>
-            <button class="${isOn?'warning':'success'}" onclick="toggleExam('${e.id}',${isOn})">${isOn?'ZIMA':'WASHA'}</button>
-            <button class="danger" onclick="deleteExam('${e.id}')">FUTA</button>
+            ${e.preview_path?`<span class="status-on">Kurasa ${Number(e.preview_pages)||1}</span>`:'<span class="status-off">Hakuna</span>'}
+            <br>
+            <button type="button" class="success" style="margin-top:7px;white-space:nowrap" onclick="generateExamPreview('${e.id}')">${e.preview_path?'BADILI PREVIEW':'TENGENEZA PREVIEW'}</button>
+          </td>
+          <td>
+            <button type="button" class="${isOn?'warning':'success'}" onclick="toggleExam('${e.id}',${isOn})">${isOn?'ZIMA':'WASHA'}</button>
+            <button type="button" class="danger" onclick="deleteExam('${e.id}')">FUTA</button>
           </td>
         </tr>`;
     }).join('')+'</table>';
